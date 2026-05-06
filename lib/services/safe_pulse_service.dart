@@ -7,21 +7,12 @@ import 'package:mailer/smtp_server/gmail.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'notification_service.dart';
 
-/// SafePulse service - Firebase-backed check-in + real email alerts
-/// Emails are sent from a configured Gmail account via SMTP.
 class SafePulseService {
-  // Gmail SMTP credentials (sender account)
-  // IMPORTANT: Never share these publicly. Consider moving to Firebase Cloud Functions later.
-  static const String _senderEmail = 'adityakrsingh341@gmail.com';
-  static const String _senderAppPassword = 'vkmepizwiarjmrpw';
+  static const String _senderEmail = 'YOUR_EMAIL_HERE';
+  static const String _senderAppPassword = 'YOUR_APP_PASSWORD_HERE';
   static const String _senderName = 'Seva SafePulse';
 
-  // Fast2SMS API key for real SMS to Indian numbers.
-  // To enable: sign up at https://www.fast2sms.com (free tier ~50 SMS/day),
-  //eyIqd3uNwxczjnOXDmAsHi7W2KY85RlfS1BtFr0PhEGkbgCaMp2qPFtkXBlp8vj6M74YiQufRsxgDrLW
-  // If left empty, only email alerts are sent.
-  static const String _fast2smsApiKey =
-      'eyIqd3uNwxczjnOXDmAsHi7W2KY85RlfS1BtFr0PhEGkbgCaMp2qPFtkXBlp8vj6M74YiQufRsxgDrLW';
+  static const String _fast2smsApiKey = 'YOUR_FAST2SMS_API_KEY_HERE';
 
   static final _db = FirebaseFirestore.instance;
 
@@ -172,8 +163,7 @@ class SafePulseService {
       ..from = Address(_senderEmail, _senderName)
       ..recipients.add(contactEmail)
       ..subject = '⚠️ SafePulse Alert - Please check on $userName'
-      ..html =
-          '''
+      ..html = '''
 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
   <div style="background: linear-gradient(135deg, #E74C3C, #E67E22); padding: 24px; border-radius: 12px 12px 0 0;">
     <h1 style="color: white; margin: 0; font-size: 22px;">⚠️ SafePulse Emergency Alert</h1>
@@ -201,8 +191,7 @@ class SafePulseService {
   </div>
 </div>
       '''
-      ..text =
-          'SafePulse Alert: $userName has not checked in for 48+ hours. '
+      ..text = 'SafePulse Alert: $userName has not checked in for 48+ hours. '
           'Please check on them. ${contactPhone.isNotEmpty ? "Phone: $contactPhone. " : ""}'
           'This is an automated alert from the Seva app.';
 

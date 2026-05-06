@@ -11,8 +11,8 @@ class AuthService {
   static final _db = FirebaseFirestore.instance;
 
   // Same Gmail credentials used by SafePulse for sending OTP emails
-  static const String _senderEmail = 'adityakrsingh341@gmail.com';
-  static const String _senderAppPassword = 'vkmepizwiarjmrpw';
+  static const String _senderEmail = 'YOUR_EMAIL_HERE';
+  static const String _senderAppPassword = 'YOUR_APP_PASSWORD_HERE';
 
   // Cache of pending OTPs (in-memory only, resets on app restart)
   // Key: lowercase email | Value: {code, expiresAt}

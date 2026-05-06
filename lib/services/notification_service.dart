@@ -1,7 +1,6 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-/// Service for local push notifications (works offline, no Firebase needed)
 class NotificationService {
   static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -66,14 +65,16 @@ class NotificationService {
   static Future<void> show24HourReminder() => showImmediate(
         id: 24001,
         title: '⏰ Time for SafePulse Check-in',
-        body: 'It has been 24 hours. Tap "I\'m Okay" in the app to confirm you\'re safe.',
+        body:
+            'It has been 24 hours. Tap "I\'m Okay" in the app to confirm you\'re safe.',
       );
 
   /// Show 48-hour critical alert (about to notify emergency contact)
   static Future<void> show48HourAlert() => showImmediate(
         id: 48001,
         title: '⚠️ SafePulse Emergency Alert Triggered',
-        body: 'You missed your check-in for 48 hours. Your emergency contact has been notified.',
+        body:
+            'You missed your check-in for 48 hours. Your emergency contact has been notified.',
         channelId: 'safepulse_critical',
         channelName: 'SafePulse Critical Alerts',
         importance: Importance.max,

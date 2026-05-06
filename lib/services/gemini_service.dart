@@ -2,13 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 
-/// Centralized service for calling Google's Gemini AI API
-///
-/// To use: replace YOUR_API_KEY_HERE with your actual Gemini API key
-/// Get free key at: https://aistudio.google.com/app/apikey
 class GeminiService {
   // TODO: Replace with your actual key if different
-  static const String _apiKey = 'AIzaSyBp2X6cX4kcQDIlL0uDvYfdPW7Zul1zR_U';
+  static const String _apiKey = 'YOUR_GEMINI_API_KEY_HERE';
 
   static const String _textModel = 'gemini-2.5-flash';
   static const String _visionModel = 'gemini-2.5-flash';
@@ -19,10 +15,9 @@ class GeminiService {
   static String get _visionUrl =>
       'https://generativelanguage.googleapis.com/v1beta/models/$_visionModel:generateContent?key=$_apiKey';
 
-  /// Analyses a medical prescription or report image.
-  /// Returns a map with diagnosis, medicines, labResults, summary.
-  /// Uses a retry strategy: strict JSON first, then a simpler best-effort prompt.
-  static Future<Map<String, dynamic>> analyzePrescriptionImage(File imageFile) async {
+  static Future<Map<String, dynamic>> analyzePrescriptionImage(
+    File imageFile,
+  ) async {
     final bytes = await imageFile.readAsBytes();
     final base64Image = base64Encode(bytes);
 
@@ -54,7 +49,8 @@ class GeminiService {
     try {
       final raw = await _callVisionApiText(
         base64Image: base64Image,
-        prompt: '''Please describe what you see in this medical document image. List any medicine names, dosages, doctor names, or test results you can read. Be thorough even if handwriting is hard to read - mention anything legible.''',
+        prompt:
+            '''Please describe what you see in this medical document image. List any medicine names, dosages, doctor names, or test results you can read. Be thorough even if handwriting is hard to read - mention anything legible.''',
       );
       if (raw.trim().isNotEmpty) {
         return {
@@ -71,7 +67,9 @@ class GeminiService {
     } catch (_) {}
 
     // Total failure
-    throw Exception('Could not extract any meaningful content from this image. Please try a clearer photo with good lighting.');
+    throw Exception(
+      'Could not extract any meaningful content from this image. Please try a clearer photo with good lighting.',
+    );
   }
 
   /// Check if the parsed result has any meaningful content
@@ -88,7 +86,8 @@ class GeminiService {
         labs.isNotEmpty;
   }
 
-  static String _detailedPrescriptionPrompt() => '''You are an expert medical document analyser specializing in Indian medical documents (prescriptions in mixed English/Hindi/Bengali handwriting are common).
+  static String _detailedPrescriptionPrompt() =>
+      '''You are an expert medical document analyser specializing in Indian medical documents (prescriptions in mixed English/Hindi/Bengali handwriting are common).
 
 Analyse this medical image. It could be:
 - A handwritten doctor's prescription (often messy handwriting - try your best to read)
@@ -134,7 +133,8 @@ Return ONLY a valid JSON object (no markdown wrapping, no text outside JSON):
 
 CRITICAL: Even if you can only partially read the document, FILL IN whatever you can. Empty arrays are fine if there's no data of that type. Always provide a summary even if brief. Never return all-empty fields - extract SOMETHING useful.''';
 
-  static String _simplePrescriptionPrompt() => '''Look at this medical document image. Even if the handwriting is hard to read, describe what you can see.
+  static String _simplePrescriptionPrompt() =>
+      '''Look at this medical document image. Even if the handwriting is hard to read, describe what you can see.
 
 Return a JSON object:
 {
@@ -165,20 +165,17 @@ Be liberal in your interpretation. Mention anything you can decipher.''';
           {
             'parts': [
               {
-                'inline_data': {
-                  'mime_type': 'image/jpeg',
-                  'data': base64Image,
-                }
+                'inline_data': {'mime_type': 'image/jpeg', 'data': base64Image},
               },
               {'text': prompt},
-            ]
-          }
+            ],
+          },
         ],
         'generationConfig': {
           'temperature': temperature,
           'maxOutputTokens': maxTokens,
           'responseMimeType': 'application/json',
-        }
+        },
       }),
     );
 
@@ -204,19 +201,13 @@ Be liberal in your interpretation. Mention anything you can decipher.''';
           {
             'parts': [
               {
-                'inline_data': {
-                  'mime_type': 'image/jpeg',
-                  'data': base64Image,
-                }
+                'inline_data': {'mime_type': 'image/jpeg', 'data': base64Image},
               },
               {'text': prompt},
-            ]
-          }
+            ],
+          },
         ],
-        'generationConfig': {
-          'temperature': 0.5,
-          'maxOutputTokens': 3000,
-        }
+        'generationConfig': {'temperature': 0.5, 'maxOutputTokens': 3000},
       }),
     );
 
@@ -224,7 +215,9 @@ Be liberal in your interpretation. Mention anything you can decipher.''';
       throw Exception('Gemini API error');
     }
     final data = jsonDecode(response.body);
-    return data['candidates']?[0]?['content']?['parts']?[0]?['text']?.toString() ?? '';
+    return data['candidates']?[0]?['content']?['parts']?[0]?['text']
+            ?.toString() ??
+        '';
   }
 
   /// Analyses symptoms and returns probabilistic diagnosis + remedies + specialist.
@@ -233,7 +226,8 @@ Be liberal in your interpretation. Mention anything you can decipher.''';
     String? age,
     String? gender,
   }) async {
-    final prompt = '''You are a medical AI triage assistant. A patient has described their symptoms.
+    final prompt =
+        '''You are a medical AI triage assistant. A patient has described their symptoms.
 Patient: Age ${age ?? "unknown"}, Gender: ${gender ?? "unknown"}
 Symptoms: $symptoms
 
@@ -259,14 +253,11 @@ Return ONLY a valid JSON object (no markdown, no explanation outside JSON) with 
           'contents': [
             {
               'parts': [
-                {'text': prompt}
-              ]
-            }
+                {'text': prompt},
+              ],
+            },
           ],
-          'generationConfig': {
-            'temperature': 0.3,
-            'maxOutputTokens': 1500,
-          }
+          'generationConfig': {'temperature': 0.3, 'maxOutputTokens': 1500},
         }),
       );
 
@@ -274,10 +265,8 @@ Return ONLY a valid JSON object (no markdown, no explanation outside JSON) with 
         final data = jsonDecode(response.body);
         final rawText =
             data['candidates']?[0]?['content']?['parts']?[0]?['text'] ?? '';
-        final cleaned = rawText
-            .replaceAll('```json', '')
-            .replaceAll('```', '')
-            .trim();
+        final cleaned =
+            rawText.replaceAll('```json', '').replaceAll('```', '').trim();
         return jsonDecode(cleaned);
       } else {
         throw Exception('Gemini API error: ${response.statusCode}');
@@ -297,7 +286,8 @@ Return ONLY a valid JSON object (no markdown, no explanation outside JSON) with 
     String? familySize,
     String? budget,
   }) async {
-    final prompt = '''You are a health insurance advisor in India. Based on the user's profile, recommend the best 4-5 health insurance plans from real Indian insurance companies (HDFC Ergo, Star Health, Care Health, Max Bupa / Niva Bupa, Aditya Birla, ICICI Lombard, Bajaj Allianz, Tata AIG, New India Assurance, Manipal Cigna, Reliance General, etc.).
+    final prompt =
+        '''You are a health insurance advisor in India. Based on the user's profile, recommend the best 4-5 health insurance plans from real Indian insurance companies (HDFC Ergo, Star Health, Care Health, Max Bupa / Niva Bupa, Aditya Birla, ICICI Lombard, Bajaj Allianz, Tata AIG, New India Assurance, Manipal Cigna, Reliance General, etc.).
 
 User Profile:
 - Age: $age
@@ -368,15 +358,15 @@ Keep each text field concise (max 15 words).''';
           'contents': [
             {
               'parts': [
-                {'text': prompt}
-              ]
-            }
+                {'text': prompt},
+              ],
+            },
           ],
           'generationConfig': {
             'temperature': 0.4,
             'maxOutputTokens': 8000,
             'responseMimeType': 'application/json',
-          }
+          },
         }),
       );
 
@@ -395,10 +385,7 @@ Keep each text field concise (max 15 words).''';
 
   /// Safely parse JSON from Gemini, handling truncation and common issues
   static Map<String, dynamic> _safeParseJson(String raw) {
-    var cleaned = raw
-        .replaceAll('```json', '')
-        .replaceAll('```', '')
-        .trim();
+    var cleaned = raw.replaceAll('```json', '').replaceAll('```', '').trim();
 
     // First try direct parse
     try {
@@ -421,12 +408,17 @@ Keep each text field concise (max 15 words).''';
     // Find unmatched quotes and close them
     try {
       // Find the last complete "key": "value" pair and close everything after
-      final match = RegExp(r'^(.*"[\w]+"\s*:\s*"[^"]*")', dotAll: true).firstMatch(cleaned);
+      final match = RegExp(
+        r'^(.*"[\w]+"\s*:\s*"[^"]*")',
+        dotAll: true,
+      ).firstMatch(cleaned);
       if (match != null) {
         String fixed = match.group(1) ?? '';
         // Close any open arrays and objects
-        int openArrays = '['.allMatches(fixed).length - ']'.allMatches(fixed).length;
-        int openObjects = '{'.allMatches(fixed).length - '}'.allMatches(fixed).length;
+        int openArrays =
+            '['.allMatches(fixed).length - ']'.allMatches(fixed).length;
+        int openObjects =
+            '{'.allMatches(fixed).length - '}'.allMatches(fixed).length;
         for (int i = 0; i < openArrays; i++) fixed += ']';
         for (int i = 0; i < openObjects; i++) fixed += '}';
         return jsonDecode(fixed) as Map<String, dynamic>;
@@ -442,7 +434,8 @@ Keep each text field concise (max 15 words).''';
     required String specialistType,
     required String city,
   }) async {
-    final prompt = '''You are a local medical directory assistant. A patient needs to see a "$specialistType" in $city, India.
+    final prompt =
+        '''You are a local medical directory assistant. A patient needs to see a "$specialistType" in $city, India.
 
 Generate a realistic list of 4 qualified doctors of this specialty in or near $city with plausible clinic details.
 
@@ -470,12 +463,18 @@ Use realistic Indian names (mix of male/female, varied surnames matching the reg
         Uri.parse(_textUrl),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'contents': [{'parts': [{'text': prompt}]}],
+          'contents': [
+            {
+              'parts': [
+                {'text': prompt},
+              ],
+            },
+          ],
           'generationConfig': {
             'temperature': 0.7,
             'maxOutputTokens': 2000,
             'responseMimeType': 'application/json',
-          }
+          },
         }),
       );
 
@@ -483,10 +482,8 @@ Use realistic Indian names (mix of male/female, varied surnames matching the reg
         final data = jsonDecode(response.body);
         final rawText =
             data['candidates']?[0]?['content']?['parts']?[0]?['text'] ?? '';
-        final cleaned = rawText
-            .replaceAll('```json', '')
-            .replaceAll('```', '')
-            .trim();
+        final cleaned =
+            rawText.replaceAll('```json', '').replaceAll('```', '').trim();
         final parsed = jsonDecode(cleaned);
         if (parsed is List) {
           return parsed.cast<Map<String, dynamic>>();
@@ -499,7 +496,8 @@ Use realistic Indian names (mix of male/female, varied surnames matching the reg
 
   /// Get a daily health tip from Gemini
   static Future<String> getDailyHealthTip() async {
-    final prompt = '''Give me ONE practical health tip for today in 1-2 short sentences (maximum 25 words). Make it actionable and specific. Return only the tip, no preamble, no quotes.''';
+    final prompt =
+        '''Give me ONE practical health tip for today in 1-2 short sentences (maximum 25 words). Make it actionable and specific. Return only the tip, no preamble, no quotes.''';
     try {
       final response = await http.post(
         Uri.parse(_textUrl),
@@ -508,14 +506,11 @@ Use realistic Indian names (mix of male/female, varied surnames matching the reg
           'contents': [
             {
               'parts': [
-                {'text': prompt}
-              ]
-            }
+                {'text': prompt},
+              ],
+            },
           ],
-          'generationConfig': {
-            'temperature': 0.9,
-            'maxOutputTokens': 100,
-          }
+          'generationConfig': {'temperature': 0.9, 'maxOutputTokens': 100},
         }),
       );
       if (response.statusCode == 200) {
